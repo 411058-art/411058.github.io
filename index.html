@@ -1,95 +1,167 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Crypto K線圖</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crypto Journal</title>
 
-    <style>
-        body{
-            margin:0;
-            background:#111827;
-            color:white;
-            font-family:Arial,sans-serif;
-        }
+<style>
+body{
+    margin:0;
+    background:#111827;
+    color:white;
+    font-family:Arial,sans-serif;
+}
 
-        header{
-            text-align:center;
-            padding:20px;
-            background:#1f2937;
-        }
+header{
+    background:#1f2937;
+    text-align:center;
+    padding:15px;
+}
 
-        h1{
-            margin:0;
-        }
+#chart{
+    height:60vh;
+}
 
-        .controls{
-            text-align:center;
-            padding:15px;
-            background:#374151;
-        }
+.container{
+    padding:20px;
+}
 
-        select{
-            padding:8px;
-            font-size:16px;
-            border-radius:8px;
-            border:none;
-        }
+input,button{
+    width:100%;
+    padding:12px;
+    margin-top:10px;
+    border:none;
+    border-radius:8px;
+    box-sizing:border-box;
+}
 
-        #chart{
-            height:85vh;
-        }
-    </style>
+button{
+    background:#2563eb;
+    color:white;
+    cursor:pointer;
+}
+
+button:hover{
+    opacity:.9;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+}
+
+th,td{
+    border:1px solid #374151;
+    padding:10px;
+    text-align:center;
+}
+
+th{
+    background:#1f2937;
+}
+</style>
 </head>
+
 <body>
 
 <header>
-    <h1>📈 加密貨幣 K線圖</h1>
+    <h1>📈 Crypto Trading Journal</h1>
 </header>
 
-<div class="controls">
-    <label>時間週期：</label>
-    <select id="interval">
-        <option value="1">1分鐘</option>
-        <option value="5">5分鐘</option>
-        <option value="15">15分鐘</option>
-        <option value="60" selected>1小時</option>
-        <option value="240">4小時</option>
-        <option value="D">日線</option>
-    </select>
-</div>
-
 <div id="chart"></div>
+
+<div class="container">
+
+    <h2>新增交易</h2>
+
+    <input type="text" id="symbol" placeholder="幣種 (BTC)">
+    <input type="number" id="entry" placeholder="買入價">
+    <input type="number" id="stoploss" placeholder="停損價">
+    <input type="number" id="takeprofit" placeholder="停利價">
+
+    <button onclick="saveTrade()">
+        儲存交易
+    </button>
+
+    <table>
+        <thead>
+            <tr>
+                <th>幣種</th>
+                <th>買入價</th>
+                <th>停損</th>
+                <th>停利</th>
+            </tr>
+        </thead>
+        <tbody id="tradeTable"></tbody>
+    </table>
+
+</div>
 
 <script src="https://s3.tradingview.com/tv.js"></script>
 
 <script>
-let widget;
 
-function loadChart(interval) {
+new TradingView.widget({
+    autosize:true,
+    symbol:"BINANCE:BTCUSDT",
+    interval:"60",
+    timezone:"Asia/Taipei",
+    theme:"dark",
+    style:"1",
+    locale:"zh_TW",
+    container_id:"chart"
+});
 
-    document.getElementById("chart").innerHTML = "";
+const scriptURL =
+"https://script.google.com/macros/s/AKfycbwhgcMGhWOx4yWN7NHA4YwI8NVxq_m8c-Pyr0WFF9GXcyAIWLO8d-ld4EU-rebeVK39/exec";
 
-    widget = new TradingView.widget({
-        autosize: true,
-        symbol: "BINANCE:BTCUSDT",
-        interval: interval,
-        timezone: "Asia/Taipei",
-        theme: "dark",
-        style: "1",
-        locale: "zh_TW",
-        container_id: "chart",
-        enable_publishing: false,
-        hide_top_toolbar: false,
-        save_image: true
+function saveTrade(){
+
+    const symbol=document.getElementById("symbol").value;
+    const entry=document.getElementById("entry").value;
+    const stoploss=document.getElementById("stoploss").value;
+    const takeprofit=document.getElementById("takeprofit").value;
+
+    fetch(scriptURL,{
+        method:"POST",
+        body:JSON.stringify({
+            symbol,
+            entry,
+            stoploss,
+            takeprofit
+        })
+    })
+    .then(()=>{
+
+        addRow(symbol,entry,stoploss,takeprofit);
+
+        alert("已儲存到 Google 試算表");
+
+    })
+    .catch(err=>{
+        alert("儲存失敗");
+        console.error(err);
     });
 }
 
-loadChart("60");
+function addRow(symbol,entry,stoploss,takeprofit){
 
-document.getElementById("interval").addEventListener("change", function() {
-    loadChart(this.value);
-});
+    const table=document.getElementById("tradeTable");
+
+    const row=`
+        <tr>
+            <td>${symbol}</td>
+            <td>${entry}</td>
+            <td>${stoploss}</td>
+            <td>${takeprofit}</td>
+        </tr>
+    `;
+
+    table.innerHTML += row;
+}
+
 </script>
 
 </body>
